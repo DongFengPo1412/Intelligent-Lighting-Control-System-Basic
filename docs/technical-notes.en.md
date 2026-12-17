@@ -1,6 +1,6 @@
 # Basic technical notes
 
-[简体中文](technical-notes.zh-CN.md) · **English** · [日本語](technical-notes.ja.md) · [Project overview](../README_EN.md)
+[简体中文](technical-notes.zh-CN.md) · **English** · [日本語](technical-notes.ja.md) · [Project overview](../README.md)
 
 [Source map](#source-map) · [Speech](#speech) · [Graphics](#graphics) · [Music](#music) · [Game/UART](#game) · [Implementation scope](#implementation-status) · [References/media](#references)
 
@@ -146,4 +146,4 @@ The following are manufacturer/component connection references, not evidence tha
 | :---: | :---: |
 | ![ASRPRO reference circuit](images/hardware_asrpro_schematic.png) | ![WS2812B connection reference](images/hardware_ws2812_cascade_schematic.png) |
 
-[Project overview](../README_EN.md) · [Setup and operation](setup.en.md)
+[Project overview](../README.md) · [Setup and operation](setup.en.md)

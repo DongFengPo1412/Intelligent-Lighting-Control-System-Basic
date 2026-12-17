@@ -1,6 +1,6 @@
 # Basic setup and operation
 
-[简体中文](setup.zh-CN.md) · **English** · [日本語](setup.ja.md) · [Project overview](../README_EN.md)
+[简体中文](setup.zh-CN.md) · **English** · [日本語](setup.ja.md) · [Project overview](../README.md)
 
 [Hardware](#hardware) · [Programs](#programs) · [Toolchain](#toolchain) · [Operation](#operation) · [Troubleshooting](#troubleshooting)
 
@@ -85,6 +85,6 @@ The SDK manual describes a default 15-second no-command timeout, subject to tool
 
 No fully reproduction-tested unified release is claimed. Any code additions/fixes should be committed separately, with build environment recorded before hardware tests.
 
-[Technical notes](technical-notes.en.md) · [Project overview](../README_EN.md)
+[Technical notes](technical-notes.en.md) · [Project overview](../README.md)
 
 Seven offline cases execute functions extracted from the real .hd source with Clang/WebAssembly: unique pixel mapping, RGB bounds, one/free-no-cell cases, growth to capacity and rapid turns; source delay declarations are also compiled. The complete Tianwen SDK was not built or flashed and hardware was not retested. The target compiler must support GCC/Clang `__atomic` builtins; vendor SDK and task stack behavior remain unverified.

@@ -1,6 +1,6 @@
 # Basic 烧录与操作指南
 
-**简体中文** · [English](setup.en.md) · [日本語](setup.ja.md) · [项目首页](../README.md)
+**简体中文** · [English](setup.en.md) · [日本語](setup.ja.md) · [项目首页](../README_ZH.md)
 
 [硬件](#hardware) · [选择工程](#programs) · [工具与资源](#toolchain) · [操作](#operation) · [故障排查](#troubleshooting)
 
@@ -85,6 +85,6 @@ SDK 手册说明默认无命令退出时间为 15 秒，具体行为需匹配工
 
 本仓库没有声称经过完整复现测试的统一发布包。需要新增或修改代码时，应单独提交、记录编译环境，再开展实机测试。
 
-[技术说明](technical-notes.zh-CN.md) · [项目首页](../README.md)
+[技术说明](technical-notes.zh-CN.md) · [项目首页](../README_ZH.md)
 
 7组离线用例从真实 `.hd` 提取函数，经Clang/WebAssembly执行，覆盖像素唯一映射、RGB边界、单空格/满盘、满容量增长及快速转向，另编译原始延时声明。未构建完整天问SDK、烧录或重测实机。目标工具链需支持GCC/Clang `__atomic` 内建；供应商SDK及任务栈仍需验证。

@@ -1,6 +1,6 @@
 # Basic 技术说明
 
-**简体中文** · [English](technical-notes.en.md) · [日本語](technical-notes.ja.md) · [项目首页](../README.md)
+**简体中文** · [English](technical-notes.en.md) · [日本語](technical-notes.ja.md) · [项目首页](../README_ZH.md)
 
 [源码对应](#source-map) · [离线语音](#speech) · [图形算法](#graphics) · [音乐展示](#music) · [游戏与串口](#game) · [实现范围](#implementation-status) · [资料与配图](#references)
 
@@ -146,4 +146,4 @@ x'=(x+\Delta x+16)\bmod16,\qquad y'=(y+\Delta y+16)\bmod16
 | :---: | :---: |
 | ![ASRPRO 核心板参考原理图](images/hardware_asrpro_schematic.png) | ![WS2812B 连接参考](images/hardware_ws2812_cascade_schematic.png) |
 
-[返回首页](../README.md) · [烧录与操作](setup.zh-CN.md)
+[返回首页](../README_ZH.md) · [烧录与操作](setup.zh-CN.md)
