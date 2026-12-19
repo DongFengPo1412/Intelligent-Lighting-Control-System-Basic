@@ -32,7 +32,7 @@ Use the actual board documentation for connections. No measured whole-system cur
 | Standard voice effects | [功能二.hd](../src/asrpro_firmware/tianwen_block_projects/功能二.hd) | 256 LEDs; wake “灯光助手”; red/blue/green, rainbow, flowing effect, off. Configured countdown has no handler. |
 | Additional SDK effects | [功能2.hd](../src/asrpro_firmware/tianwen_block_projects/功能2.hd) | 256 LEDs; wake “灯光助手”; twelve commands including breathing/flowing/sparkling. |
 | Expressions/RGB art | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256 LEDs; wake “吃豆人”; five commands. Frame delays use 16 bits and RGB indices start at zero. Check the four panels’ order and orientation before flashing. |
-| Random bars | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | Wake “语音助手”; play/stop. Configure music audio separately and verify loop exit. |
+| Random bars | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | Wake with “语音助手”. Configure the reply clip separately. “播放音乐” starts the bars and “停止播放” clears them on the next refresh. |
 | Bluetooth game | [贪吃蛇.hd](../src/asrpro_firmware/tianwen_block_projects/贪吃蛇.hd) | 256 LEDs, 115200 bps, no speech entries. |
 | Bluetooth light test | [蓝牙点灯.hd](../src/asrpro_firmware/tianwen_block_projects/蓝牙点灯.hd) | 64 LEDs, 9600 bps, on/off strings. |
 | Historical comparison | [main_asrpro_ws2812.cpp](../src/asrpro_firmware/main_asrpro_ws2812.cpp), [RGB.hd](../src/asrpro_firmware/tianwen_block_projects/RGB.hd) | Early versions, not a single entry point for all features. |
@@ -79,7 +79,7 @@ The SDK manual describes a default 15-second no-command timeout, subject to tool
 | Timing/display problem | Check revision, SDK, linear/block mapping and panel orientation; frame delays now use 16 bits. |
 | BLE connected but no control | Transparent-UART setup, baud rate, TX/RX, character case, and actual firmware. |
 | on/off does nothing | Wrong game firmware or extra newline/payload characters. |
-| Animation/music cannot exit | Long loops and blocking delays; AEC capability does not replace application exit logic. |
+| Bars stay on | Check that ID 2 reaches `ASR_CODE` and `musicTask` continues to run. Check audio separately. |
 | No LED numeric score | Archived code only prints serial; matching digit bitmaps/demo logic are missing. |
 | Full board/rapid input | Check latest-slot policy and target atomic support; a FIFO would be needed to preserve every keypress. |
 
@@ -87,4 +87,4 @@ No fully reproduction-tested unified release is claimed. Any code additions/fixe
 
 [Technical notes](technical-notes.en.md) · [Project overview](../README.md)
 
-Seven offline cases execute functions extracted from the real .hd source with Clang/WebAssembly: unique pixel mapping, RGB bounds, one/free-no-cell cases, growth to capacity and rapid turns; source delay declarations are also compiled. The complete Tianwen SDK was not built or flashed and hardware was not retested. The target compiler must support GCC/Clang `__atomic` builtins; vendor SDK and task stack behavior remain unverified.
+12 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.

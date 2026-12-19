@@ -13,48 +13,58 @@ void ASR_CODE();
 
 WS2812 ASR_WS2812_2(2);
 
-volatile bool music_playing = false; // 是否在律动模式
+static bool music_playing = false;
 
-/*描述该功能:
- * 根据语音识别的snid执行不同动作：
- * snid=1 播放音乐，LED随机柱状律动
- * snid=2 停止播放，LED熄灭
- */
+// 语音回调只发布灯效状态，避免在回调中等待下一条命令。
 void ASR_CODE(){
-  switch (snid) {
-    case 1:
-      music_playing = true;  // 进入律动模式
-      ASR_WS2812_2.setBrightness(50);
-      while (music_playing) {  // 一直律动直到 music_playing 变为 false
-        for (int x = 0; x < 16; x++) {
-          int height = rand() % 17; // 随机高度0-16
-          uint8_t r = rand() % 256;
-          uint8_t g = rand() % 256;
-          uint8_t b = rand() % 256;
-          for (int y = 0; y < 16; y++) {
-            if (y < height) {
-              ASR_WS2812_2.pixel_set_color(y * 16 + x, r, g, b);
-            } else {
-              ASR_WS2812_2.pixel_set_color(y * 16 + x, 0, 0, 0);
-            }
-          }
-        }
-        ASR_WS2812_2.pixel_show();
-        vTaskDelay(200 / portTICK_PERIOD_MS);
-      }
-      break;
+  if (snid == 1 || snid == 2) {
+    __atomic_store_n(&music_playing, snid == 1, __ATOMIC_SEQ_CST);
+  }
+}
 
-    case 2:
-      music_playing = false;  // 退出律动模式
-      ASR_WS2812_2.pixel_set_all_color(0,0,0);
+// 与贪吃蛇一致：左上、右上、左下、右下，每块 8×8 按行排列。
+int musicPixelIndex(int x, int y) {
+  return (2 * (y / 8) + x / 8) * 64 + (y % 8) * 8 + x % 8;
+}
+
+void refreshMusicBars() {
+  static bool lit = false;
+  if (!__atomic_load_n(&music_playing, __ATOMIC_SEQ_CST)) {
+    if (lit) {
+      ASR_WS2812_2.pixel_set_all_color(0, 0, 0);
       ASR_WS2812_2.pixel_show();
-      break;
+      lit = false;
+    }
+    return;
+  }
+
+  for (int x = 0; x < 16; x++) {
+    int height = rand() % 17;
+    uint8_t r = rand() % 256;
+    uint8_t g = rand() % 256;
+    uint8_t b = rand() % 256;
+    for (int y = 0; y < 16; y++) {
+      int index = musicPixelIndex(x, y);
+      if (y < height) ASR_WS2812_2.pixel_set_color(index, r, g, b);
+      else ASR_WS2812_2.pixel_set_color(index, 0, 0, 0);
+    }
+  }
+  ASR_WS2812_2.pixel_show();
+  lit = true;
+}
+
+void musicTask() {
+  while (1) {
+    refreshMusicBars();
+    vTaskDelay(200 / portTICK_PERIOD_MS);
   }
 }
 
 void hardware_init(){
   vol_set(1);
   ASR_WS2812_2.pixel_init(256);  // 初始化256颗灯
+  ASR_WS2812_2.setBrightness(50);
+  xTaskCreate(musicTask, "musicTask", 256, NULL, 4, NULL);
   vTaskDelete(NULL);
 }
 

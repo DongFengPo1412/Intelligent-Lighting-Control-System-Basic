@@ -32,7 +32,7 @@
 | 基本音声照明 | [功能二.hd](../src/asrpro_firmware/tianwen_block_projects/功能二.hd) | 256灯、起動語「灯光助手」。赤・青・緑、虹、流れ、消灯。カウントダウン語彙には処理なし。 |
 | 追加SDK照明 | [功能2.hd](../src/asrpro_firmware/tianwen_block_projects/功能2.hd) | 256灯、起動語「灯光助手」。呼吸・流れ・点滅など12命令。 |
 | 表情とRGB | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256灯、起動語「吃豆人」、5命令。フレームの待ち時間は16ビット整数で、RGB配列の添字は0始まりです。書き込み前にパネル4枚の順序と向きを確認します。 |
-| ランダム棒 | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | 起動語「语音助手」、再生・停止。音楽は別設定し、ループ終了を確認。 |
+| ランダム棒 | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | 「语音助手」で起動し、応答音声は別途設定します。「播放音乐」で棒表示を開始し、「停止播放」で次の更新時に消灯します。 |
 | Bluetoothゲーム | [贪吃蛇.hd](../src/asrpro_firmware/tianwen_block_projects/贪吃蛇.hd) | 256灯、115200 bps、音声語彙なし。 |
 | Bluetooth点灯試験 | [蓝牙点灯.hd](../src/asrpro_firmware/tianwen_block_projects/蓝牙点灯.hd) | 64灯、9600 bps、on/off文字列。 |
 | 過去版の比較 | [main_asrpro_ws2812.cpp](../src/asrpro_firmware/main_asrpro_ws2812.cpp)、[RGB.hd](../src/asrpro_firmware/tianwen_block_projects/RGB.hd) | 初期版で、全機能の統一入口ではありません。 |
@@ -79,7 +79,7 @@ SDK手引きの無命令時既定終了は15秒で、ツール版に依存しま
 | 遅延・描画の異常 | 修正版、SDK、線形／分割写像、パネル向きを確認。遅延配列は16ビットに修正済み。 |
 | BLE接続後も無反応 | UART透過設定、速度、TX/RX、大小文字、実際のファームウェア。 |
 | on/offが無反応 | ゲーム版の誤使用、改行・余分な文字。 |
-| アニメ・音楽が止まらない | 長いループと遅延。AEC機能だけで終了処理を代替しません。 |
+| 棒表示が消えない | ID 2 が `ASR_CODE` に届き、`musicTask` が動作しているか確認します。音声は個別に確認します。 |
 | LEDに得点が出ない | 保存版はシリアルのみで、数字字模とデモ版処理が未保存。 |
 | 満盤・連続入力 | 最新値スロット方針と対象の原子操作を確認。全入力を保存する場合は別途FIFOが必要。 |
 
@@ -87,4 +87,4 @@ SDK手引きの無命令時既定終了は15秒で、ツール版に依存しま
 
 [技術ノート](technical-notes.ja.md) · [概要](../README_JA.md)
 
-実際の .hd から抽出した関数をClang/WebAssemblyで実行し、画素写像の一意性、RGB境界、空き1マス・満盤、容量までの成長、連続転向の7組を確認しました。元の遅延宣言もコンパイルしています。天問SDK全体のビルド、書込、実機再試験は未実施です。対象コンパイラにGCC/Clangの `__atomic` 組込みが必要で、SDK・スタック・スケジューリングは未検証です。
+Clang/WebAssembly で `.hd` から抽出した関数を実行し、スネークと棒表示の全 256 画素の座標変換、RGB の境界、満盤までの成長、連続した方向入力、フレーム間の開始・停止を含む 12 件を確認しました。フレームの遅延宣言もコンパイルしています。GCC/Clang の `__atomic` 組み込み関数が必要です。

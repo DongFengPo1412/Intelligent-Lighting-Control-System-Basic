@@ -23,6 +23,7 @@ def function(source, name):
 def run(args, out):
     root = Path(__file__).parents[1] / 'src/asrpro_firmware/tianwen_block_projects'
     snake = (root/'贪吃蛇.hd').read_text(encoding='utf-8')
+    music = (root/'功能三.hd').read_text(encoding='utf-8')
     final = (root/'最终版本.hd').read_text(encoding='utf-8')
     # Use the source's delay declarations, not a parallel timing implementation.
     delays = '\n'.join('{' + x + '}' for x in re.findall(r'uint16_t frameDelay\[\].*?;', final))
@@ -38,16 +39,20 @@ char pendingDirection = 0;
 int rand(){return 12345;}
 void showScore(){}
 void flashRed(){}
+uint32_t snid;
+bool music_playing=false;
+int shown=0,blanked=0;
 struct LEDs {
   int seen[256] = {}; bool bad=false;
-  void pixel_clear(){} void pixel_show(){} void setBrightness(int){}
-  void pixel_set_all_color(int,int,int){}
+  void pixel_clear(){} void pixel_show(){++shown;} void setBrightness(int){}
+  void pixel_set_all_color(int r,int g,int b){if(!r&&!g&&!b)++blanked;}
   void pixel_set_color(int i,int r,int g,int b) {
     if(i<0 || i>=256){bad=true;return;} ++seen[i];
   }
 } ASR_WS2812_2;
 '''
     core = '\n'.join(function(snake,n) for n in ('getPixelIndex','isOnSnake','generateFood','drawSnake','moveSnake'))
+    core += '\n'.join(function(music,n) for n in ('ASR_CODE','musicPixelIndex','refreshMusicBars'))
     rgb = function(final,'displaycolorfulPattern')
     tests = r'''
 extern "C" int run_tests() {
@@ -74,6 +79,20 @@ extern "C" int run_tests() {
   snakeLength=3;snakeX[0]=4;snakeY[0]=4;snakeX[1]=3;snakeY[1]=4;snakeX[2]=2;snakeY[2]=4;
   dx=1;dy=0;foodX=10;foodY=10;__atomic_store_n(&pendingDirection, 'W', __ATOMIC_SEQ_CST);__atomic_store_n(&pendingDirection, 'A', __ATOMIC_SEQ_CST);
   moveSnake();if(dx!=1||dy!=0||snakeX[0]!=5)return 7;
+  for(int y=0;y<16;y++)for(int x=0;x<16;x++)
+    if(musicPixelIndex(x,y)!=getPixelIndex(x,y))return 8;
+  // Serial callbacks only request a change. The display task owns the LEDs.
+  shown=blanked=0;
+  for(int i=0;i<256;i++)ASR_WS2812_2.seen[i]=0;
+  snid=1;ASR_CODE();if(shown||!music_playing)return 9;
+  refreshMusicBars();
+  if(shown!=1||blanked||ASR_WS2812_2.bad)return 10;
+  for(int i=0;i<256;i++)if(ASR_WS2812_2.seen[i]!=1)return 10;
+  snid=2;ASR_CODE();if(shown!=1||music_playing)return 11;
+  refreshMusicBars();refreshMusicBars();
+  if(shown!=2||blanked!=1)return 11;
+  snid=1;ASR_CODE();snid=2;ASR_CODE();refreshMusicBars();
+  if(shown!=2||blanked!=1)return 12;
   return 0;
 }
 '''
@@ -84,7 +103,7 @@ extern "C" int run_tests() {
     subprocess.run([args.clang,'--target=wasm32','-std=c++11','-fno-builtin','-nostdlib','-nostdinc++',
                     '--sysroot='+args.sysroot,
                     '-Wl,--no-entry','-Wl,--export=run_tests',str(cpp),'-o',str(wasm)],check=True,env=env)
-    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:7,failedCase:n});process.exitCode=n;})'
+    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:12,failedCase:n});process.exitCode=n;})'
     subprocess.run([args.node,'-e',js,str(wasm)],check=True)
 
 

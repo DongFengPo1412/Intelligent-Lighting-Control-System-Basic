@@ -32,7 +32,7 @@
 | 常用语音灯效 | [功能二.hd](../src/asrpro_firmware/tianwen_block_projects/功能二.hd) | 256 灯；唤醒“灯光助手”；红／蓝／绿、彩虹循环、流光溢彩、关灯。配置的“倒计时”没有动作分支。 |
 | 更多 SDK 灯效 | [功能2.hd](../src/asrpro_firmware/tianwen_block_projects/功能2.hd) | 256 灯；唤醒“灯光助手”；12 个命令，包括呼吸、流水、闪烁等。 |
 | 表情与 RGB 图案 | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256 灯；唤醒“吃豆人”；5 个命令。帧延时使用 16 位整数，RGB 数组从 0 开始索引。烧录前核对四块灯板的顺序和朝向。 |
-| 随机灯柱 | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | 唤醒“语音助手”；播放／停止命令。音乐需配置音频资源，循环退出仍待验证。 |
+| 随机灯柱 | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | 用“语音助手”唤醒，另行配置回复音频。“播放音乐”启动灯柱，“停止播放”在下一次刷新时清屏。 |
 | 蓝牙游戏 | [贪吃蛇.hd](../src/asrpro_firmware/tianwen_block_projects/贪吃蛇.hd) | 256 灯、115200 bps；无语音词条。 |
 | 蓝牙点灯实验 | [蓝牙点灯.hd](../src/asrpro_firmware/tianwen_block_projects/蓝牙点灯.hd) | 64 灯、9600 bps；on/off 字符串。 |
 | 历史代码对照 | [main_asrpro_ws2812.cpp](../src/asrpro_firmware/main_asrpro_ws2812.cpp)、[RGB.hd](../src/asrpro_firmware/tianwen_block_projects/RGB.hd) | 早期版本，不作为全部功能的统一入口。 |
@@ -79,7 +79,7 @@ SDK 手册说明默认无命令退出时间为 15 秒，具体行为需匹配工
 | 延时或显示异常 | 核对修订版本、SDK、线性/分块映射及面板方向；帧延时已使用16位。 |
 | 手机连接却不能控制 | BLE 透传配置、UART 速率、TX/RX、字符大小写和实际烧录程序。 |
 | on/off 无反应 | 检查是否误用了游戏固件，或字符串附带换行／其他字符。 |
-| 动画／音乐不能退出 | 长循环和阻塞延时，不能用平台 AEC 功能代替应用退出逻辑检查。 |
+| 灯柱未熄灭 | 检查 ID 2 是否到达 `ASR_CODE`、`musicTask` 是否持续运行。音频播放单独检查。 |
 | 分数没有显示在点阵 | 归档版只写串口；需补齐对应数字字模和演示版逻辑。 |
 | 满盘或快速输入 | 检查单槽输入策略与目标SDK原子操作；需要保留每个按键时应另行设计队列。 |
 
@@ -87,4 +87,4 @@ SDK 手册说明默认无命令退出时间为 15 秒，具体行为需匹配工
 
 [技术说明](technical-notes.zh-CN.md) · [项目首页](../README_ZH.md)
 
-7组离线用例从真实 `.hd` 提取函数，经Clang/WebAssembly执行，覆盖像素唯一映射、RGB边界、单空格/满盘、满容量增长及快速转向，另编译原始延时声明。未构建完整天问SDK、烧录或重测实机。目标工具链需支持GCC/Clang `__atomic` 内建；供应商SDK及任务栈仍需验证。
+12 组离线用例用 Clang/WebAssembly 执行从 `.hd` 提取的函数，覆盖贪吃蛇和音乐灯柱的全部 256 个坐标、RGB 边界、满盘增长、快速转向及帧间启停，另编译帧延时声明。目标工具链需支持 GCC/Clang 的 `__atomic` 内建函数。

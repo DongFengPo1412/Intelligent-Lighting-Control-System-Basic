@@ -39,7 +39,7 @@ The diagram summarizes feature inputs and outputs; it does not assert that all a
 | :--- | :--- | :--- |
 | **Offline speech** | Configure wake words, commands, and fixed replies, then generate resources, build, and flash to dispatch events. | Vocabulary and `ASR_CODE` in the projects; no runtime LLM connection. |
 | **Voice-controlled lighting** | Graphical blocks bind red/green/blue, rainbow, breathing, and flowing effects supplied by the SDK. | `功能二.hd` and `功能2.hd`. |
-| **Music with random lights** | The team replaced a reply audio asset with a fixed music clip; random numbers choose bar heights and colors. | `功能三.hd`; no spectrum, loudness, or beat analysis. |
+| **Music with random lights** | A preset reply plays a fixed clip. The speech callback toggles the bars. A separate task draws them using Snake’s four-panel mapping. | `功能三.hd` draws random heights and colors independently of the audio. |
 | **Expressions and pixel art** | Custom binary patterns, frame sequences, and RGB data provide smiles, crying, four-color expression cycles, and a pixel character. | `最终版本.hd`; the RGB character is a static image. |
 | **Bluetooth Snake** | `E` starts; `W/S/A/D` change direction. Includes boundary wrapping, food exclusion, collision, and scoring. | `贪吃蛇.hd`; the archived version prints scores to serial. |
 
@@ -85,4 +85,4 @@ Application code in this repository is under the [MIT License](LICENSE). Tianwen
 
 The 2026-10 revision uses `uint16_t` frame delays in the main C++ and expression .hd files, and zero-based RGB indexing with the original four-panel order. Snake uses bounded free-cell enumeration, ends with serial scoring on a full board, and never appends at array index 256. UART only publishes atomic start/latest-direction requests; the game task owns state and rejects reversal relative to the last committed direction once per tick. This is a latest-value slot, not a command FIFO.
 
-Seven offline cases execute functions extracted from the real .hd source with Clang/WebAssembly: unique pixel mapping, RGB bounds, one/free-no-cell cases, growth to capacity and rapid turns; source delay declarations are also compiled. The complete Tianwen SDK was not built or flashed and hardware was not retested. The target compiler must support GCC/Clang `__atomic` builtins; vendor SDK and task stack behavior remain unverified.
+12 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.

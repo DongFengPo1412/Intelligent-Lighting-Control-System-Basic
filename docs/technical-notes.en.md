@@ -89,7 +89,7 @@ Reset intervals, processing, library behavior, and scheduling add overhead. Theo
 
 The participant describes replacing a fixed reply audio asset with a song excerpt; those audio resources are not distributed. `功能三.hd` uses `rand()%17` for heights and `rand()%256` for RGB values, with a 200 ms task delay in the display loop.
 
-There is no audio sampling, FFT, loudness envelope, or beat extraction. The feature is accurately described as music playback accompanied by random lighting or simulated music visualization. A preset excerpt is not streaming playback. A stop-command branch exists, but accepting new events during the long handler loop remains to be verified.
+`ASR_CODE` publishes the requested lighting state atomically and returns. `musicTask` checks it once per refresh, draws bars with the same four-panel mapping as Snake, and clears the matrix once on stop. The bars are independent of the audio. The stop flag controls the LEDs only.
 
 <a id="game"></a>
 
@@ -125,11 +125,11 @@ Both tasks retain priority 4 and stack-depth arguments of 256, with units define
 | RGB indices | Arrays use 0–15, preserving panel order. | Physical orientation remains to be checked. |
 | Mapping differences | Monochrome linear and RGB/game block mappings coexist. | Verify coordinates per program rather than presenting them as one implementation. |
 | Game boundaries | Bounded food selection, full-capacity exit, atomic input slots and game-task-owned state. | Offline boundary tests pass; vendor SDK/task scheduling are untested. |
-| Music/mode exit | Long loops and blocking delays exist. | Chip AEC support alone does not prove interruption in every mode. |
+| Stop command | The speech callback only updates the lighting flag. | Audio playback follows the configured reply asset. |
 | Performance | Course demonstration and subjective feedback, without reproducible controlled test records. | Do not claim 98% recognition, fixed latency, 10 m range, measured refresh, or current figures. |
 | Power/brightness | USB power is participant-confirmed; programs contain values such as 5, 50, or graphical configuration 255. | These are not one adjustable-brightness feature and do not establish current, voltage drop, or supply headroom. |
 
-Seven offline cases execute functions extracted from the real .hd source with Clang/WebAssembly: unique pixel mapping, RGB bounds, one/free-no-cell cases, growth to capacity and rapid turns; source delay declarations are also compiled. The complete Tianwen SDK was not built or flashed and hardware was not retested. The target compiler must support GCC/Clang `__atomic` builtins; vendor SDK and task stack behavior remain unverified.
+12 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
 
 <a id="references"></a>
 
