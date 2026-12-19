@@ -48,7 +48,7 @@ The team also recalls voice-start and numeric scores on the LED matrix during th
 ## Engineering design
 
 - **Configuration and application work:** Tianwen Block/the SDK provide speech resources and standard effects. Team application work includes event binding, expression bitmaps, game logic, and serial interaction.
-- **Compact graphics:** sixteen row masks store a binary frame in 32 bytes; three RGB planes occupy 768 bytes. Block mapping translates logical coordinates into indices across four 8×8 panels.
+- **Compact graphics:** monochrome frames use sixteen row masks (32 bytes) and linear indexing. RGB frames use three 16×16 planes (768 bytes) and share Snake’s four-panel 8×8 block mapping.
 - **Separate input and game updates:** Snake uses UART reception and game-update tasks, with 2 ms and 300 ms loop delays respectively. Input reception need not wait for each game update; this does not establish a measured 2 ms end-to-end response.
 - **Visible state feedback:** expression changes, distinct head/body/food colors, three red flashes after self-collision, and scoring make interaction state visible.
 
@@ -62,7 +62,7 @@ The team also recalls voice-start and numeric scores on the LED matrix during th
 
 The project completed a course demonstration, with the team reporting stable operation during normal presentation. No controlled recognition, latency, range, current, or endurance benchmark was recorded, so no such numerical performance is claimed.
 
-Basic uses preset vocabulary/replies, brightness values fixed in the programs, short-range Bluetooth, and random effects without audio analysis. Compilation/indexing issues and differences between archived versions are collected in the [technical notes](docs/technical-notes.en.md#implementation-status).
+Basic uses preset vocabulary/replies, brightness values fixed in the programs, short-range Bluetooth, and random effects without audio analysis. For timing and indexing fixes, panel layouts and remaining hardware checks, see the [technical notes](docs/technical-notes.en.md#implementation-status).
 
 ## Quick start
 
