@@ -31,7 +31,7 @@ Use the actual board documentation for connections. No measured whole-system cur
 | :--- | :--- | :--- |
 | Standard voice effects | [功能二.hd](../src/asrpro_firmware/tianwen_block_projects/功能二.hd) | 256 LEDs; wake “灯光助手”; red/blue/green, rainbow, flowing effect, off. Configured countdown has no handler. |
 | Additional SDK effects | [功能2.hd](../src/asrpro_firmware/tianwen_block_projects/功能2.hd) | 256 LEDs; wake “灯光助手”; twelve commands including breathing/flowing/sparkling. |
-| Expressions/RGB art | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256 LEDs; wake “吃豆人”; five commands. Address delay types, RGB indices, and mapping first. |
+| Expressions/RGB art | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256 LEDs; wake “吃豆人”; five commands. Frame delays use 16 bits and RGB indices start at zero. Check the four panels’ order and orientation before flashing. |
 | Random bars | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | Wake “语音助手”; play/stop. Configure music audio separately and verify loop exit. |
 | Bluetooth game | [贪吃蛇.hd](../src/asrpro_firmware/tianwen_block_projects/贪吃蛇.hd) | 256 LEDs, 115200 bps, no speech entries. |
 | Bluetooth light test | [蓝牙点灯.hd](../src/asrpro_firmware/tianwen_block_projects/蓝牙点灯.hd) | 64 LEDs, 9600 bps, on/off strings. |

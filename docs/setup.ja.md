@@ -31,7 +31,7 @@
 | :--- | :--- | :--- |
 | 基本音声照明 | [功能二.hd](../src/asrpro_firmware/tianwen_block_projects/功能二.hd) | 256灯、起動語「灯光助手」。赤・青・緑、虹、流れ、消灯。カウントダウン語彙には処理なし。 |
 | 追加SDK照明 | [功能2.hd](../src/asrpro_firmware/tianwen_block_projects/功能2.hd) | 256灯、起動語「灯光助手」。呼吸・流れ・点滅など12命令。 |
-| 表情とRGB | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256灯、起動語「吃豆人」、5命令。遅延型・RGB添字・座標を先に確認。 |
+| 表情とRGB | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256灯、起動語「吃豆人」、5命令。フレームの待ち時間は16ビット整数で、RGB配列の添字は0始まりです。書き込み前にパネル4枚の順序と向きを確認します。 |
 | ランダム棒 | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | 起動語「语音助手」、再生・停止。音楽は別設定し、ループ終了を確認。 |
 | Bluetoothゲーム | [贪吃蛇.hd](../src/asrpro_firmware/tianwen_block_projects/贪吃蛇.hd) | 256灯、115200 bps、音声語彙なし。 |
 | Bluetooth点灯試験 | [蓝牙点灯.hd](../src/asrpro_firmware/tianwen_block_projects/蓝牙点灯.hd) | 64灯、9600 bps、on/off文字列。 |

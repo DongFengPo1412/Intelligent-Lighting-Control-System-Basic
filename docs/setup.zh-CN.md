@@ -31,7 +31,7 @@
 | :--- | :--- | :--- |
 | 常用语音灯效 | [功能二.hd](../src/asrpro_firmware/tianwen_block_projects/功能二.hd) | 256 灯；唤醒“灯光助手”；红／蓝／绿、彩虹循环、流光溢彩、关灯。配置的“倒计时”没有动作分支。 |
 | 更多 SDK 灯效 | [功能2.hd](../src/asrpro_firmware/tianwen_block_projects/功能2.hd) | 256 灯；唤醒“灯光助手”；12 个命令，包括呼吸、流水、闪烁等。 |
-| 表情与 RGB 图案 | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256 灯；唤醒“吃豆人”；5 个命令。先处理已知的延时类型、RGB 下标与映射问题。 |
+| 表情与 RGB 图案 | [最终版本.hd](../src/asrpro_firmware/tianwen_block_projects/最终版本.hd) | 256 灯；唤醒“吃豆人”；5 个命令。帧延时使用 16 位整数，RGB 数组从 0 开始索引。烧录前核对四块灯板的顺序和朝向。 |
 | 随机灯柱 | [功能三.hd](../src/asrpro_firmware/tianwen_block_projects/功能三.hd) | 唤醒“语音助手”；播放／停止命令。音乐需配置音频资源，循环退出仍待验证。 |
 | 蓝牙游戏 | [贪吃蛇.hd](../src/asrpro_firmware/tianwen_block_projects/贪吃蛇.hd) | 256 灯、115200 bps；无语音词条。 |
 | 蓝牙点灯实验 | [蓝牙点灯.hd](../src/asrpro_firmware/tianwen_block_projects/蓝牙点灯.hd) | 64 灯、9600 bps；on/off 字符串。 |
