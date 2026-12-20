@@ -53,7 +53,7 @@ void refreshMusicBars() {
   lit = true;
 }
 
-void musicTask() {
+void musicTask(void *) {
   while (1) {
     refreshMusicBars();
     vTaskDelay(200 / portTICK_PERIOD_MS);

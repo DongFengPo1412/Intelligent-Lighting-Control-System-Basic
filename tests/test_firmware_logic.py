@@ -35,7 +35,7 @@ extern "C" void *memset(void *p,int v, unsigned long n) {
 }
 int snakeX[256],snakeY[256],snakeLength,dx,dy,foodX,foodY,score;
 bool gameStarted,gameOver;
-char pendingDirection = 0;
+uint32_t pendingDirection = 0;
 int rand(){return 12345;}
 void showScore(){}
 void flashRed(){}

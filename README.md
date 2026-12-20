@@ -86,3 +86,5 @@ Application code in this repository is under the [MIT License](LICENSE). Tianwen
 The 2026-10 revision uses `uint16_t` frame delays in the main C++ and expression .hd files, and zero-based RGB indexing with the original four-panel order. Snake uses bounded free-cell enumeration, ends with serial scoring on a full board, and never appends at array index 256. UART only publishes atomic start/latest-direction requests; the game task owns state and rejects reversal relative to the last committed direction once per tick. This is a latest-value slot, not a command FIFO.
 
 12 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
+
+The Tianwen RISC-V compiler built `功能三.hd`, `贪吃蛇.hd` and `蓝牙点灯.hd` as separate objects with the SDK task signatures. Snake uses 32-bit atomic exchanges on RV32 to avoid a byte-atomic runtime dependency.

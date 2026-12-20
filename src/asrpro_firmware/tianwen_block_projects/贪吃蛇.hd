@@ -6,8 +6,9 @@ extern "C"{ void * __dso_handle = 0 ;}
 
 WS2812 ASR_WS2812_2(2);
 
-bool startRequested = false;
-char pendingDirection = 0;
+// RV32A supports word-sized atomic exchange without a byte-atomic helper.
+uint32_t startRequested = 0;
+uint32_t pendingDirection = 0;
 bool gameStarted = false;
 bool gameOver = false;
 
@@ -160,7 +161,7 @@ void moveSnake() {
   drawSnake();
 }
 
-void UART_RX() {
+void UART_RX(void *) {
   while (1) {
     while (Serial.available() > 0) {
       char ch = Serial.read();
@@ -174,7 +175,7 @@ void UART_RX() {
   vTaskDelete(NULL);
 }
 
-void app() {
+void app(void *) {
   while (1) {
     if (__atomic_exchange_n(&startRequested, false, __ATOMIC_SEQ_CST) && !gameStarted) resetGame();
     if (gameStarted) {

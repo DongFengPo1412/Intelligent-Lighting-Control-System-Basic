@@ -8,9 +8,9 @@ uint32_t snid;
 String Rec;
 
 // 串口接收线程
-void UART_RX();
+void UART_RX(void *);
 // 主循环线程（保留）
-void app();
+void app(void *);
 // 语音识别触发函数
 void ASR_CODE();
 
@@ -18,7 +18,7 @@ void ASR_CODE();
 WS2812 ASR_WS2812_2(2);
 
 // ========== 串口控制线程 ==========
-void UART_RX() {
+void UART_RX(void *) {
   while (1) {
     if (Serial.available() > 0) {
       Rec = Serial.readString();
@@ -63,7 +63,7 @@ void ASR_CODE() {
 }
 
 // ========== 系统主线程 ==========
-void app() {
+void app(void *) {
   while (1) {
     delay(100);
   }
