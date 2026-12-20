@@ -9,7 +9,7 @@ WS2812 ASR_WS2812_2(2);
 // RV32A supports word-sized atomic exchange without a byte-atomic helper.
 uint32_t startRequested = 0;
 uint32_t pendingDirection = 0;
-bool gameStarted = false;
+uint32_t gameStarted = 0;
 bool gameOver = false;
 
 int snakeX[256] = {4};
@@ -100,10 +100,9 @@ void resetGame() {
   snakeX[1] = 3; snakeY[1] = 4;
   snakeX[2] = 2; snakeY[2] = 4;
   dx = 1; dy = 0;
-  __atomic_store_n(&pendingDirection, 0, __ATOMIC_SEQ_CST);
   generateFood();
   score = 0;
-  gameStarted = true;
+  __atomic_store_n(&gameStarted, true, __ATOMIC_SEQ_CST);
   gameOver = false;
 }
 
@@ -133,7 +132,7 @@ void moveSnake() {
   // 撞自己判定
   for (int i = 1; i < snakeLength; i++) {
     if (snakeX[0] == snakeX[i] && snakeY[0] == snakeY[i]) {
-      gameStarted = false;
+      __atomic_store_n(&gameStarted, false, __ATOMIC_SEQ_CST);
       gameOver = true;
       flashRed();
       showScore();
@@ -150,7 +149,7 @@ void moveSnake() {
     }
     ++score;
     if (!generateFood()) {
-      gameStarted = false;
+      __atomic_store_n(&gameStarted, false, __ATOMIC_SEQ_CST);
       gameOver = true;
       drawSnake();
       showScore();
@@ -166,8 +165,13 @@ void UART_RX(void *) {
     while (Serial.available() > 0) {
       char ch = Serial.read();
 
-      if (ch == 'E') __atomic_store_n(&startRequested, true, __ATOMIC_SEQ_CST);
-      else if (ch == 'W' || ch == 'S' || ch == 'A' || ch == 'D')
+      if (ch == 'E') {
+        // Discard only pre-start input. An active game ignores E entirely.
+        if (!__atomic_load_n(&gameStarted, __ATOMIC_SEQ_CST)) {
+          __atomic_store_n(&pendingDirection, 0, __ATOMIC_SEQ_CST);
+          __atomic_store_n(&startRequested, true, __ATOMIC_SEQ_CST);
+        }
+      } else if (ch == 'W' || ch == 'S' || ch == 'A' || ch == 'D')
         __atomic_store_n(&pendingDirection, ch, __ATOMIC_SEQ_CST);
     }
     delay(2);
@@ -177,8 +181,9 @@ void UART_RX(void *) {
 
 void app(void *) {
   while (1) {
-    if (__atomic_exchange_n(&startRequested, false, __ATOMIC_SEQ_CST) && !gameStarted) resetGame();
-    if (gameStarted) {
+    if (__atomic_exchange_n(&startRequested, false, __ATOMIC_SEQ_CST) &&
+        !__atomic_load_n(&gameStarted, __ATOMIC_SEQ_CST)) resetGame();
+    if (__atomic_load_n(&gameStarted, __ATOMIC_SEQ_CST)) {
       moveSnake();
     }
     delay(300);  // 可调速度

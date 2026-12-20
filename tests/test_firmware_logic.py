@@ -34,7 +34,16 @@ extern "C" void *memset(void *p,int v, unsigned long n) {
   unsigned char *q=(unsigned char*)p; for(unsigned long i=0;i<n;i++)q[i]=(unsigned char)v;return p;
 }
 int snakeX[256],snakeY[256],snakeLength,dx,dy,foodX,foodY,score;
-bool gameStarted,gameOver;
+uint32_t gameStarted, startRequested;
+bool gameOver;
+struct {
+  const char *input;
+  int available(){return *input!=0;}
+  char read(){return *input++;}
+} Serial;
+// Execute one loop iteration per call, including the real UART and app code.
+#define delay(ms) return
+#define vTaskDelete(x) ((void)0)
 uint32_t pendingDirection = 0;
 int rand(){return 12345;}
 void showScore(){}
@@ -51,7 +60,7 @@ struct LEDs {
   }
 } ASR_WS2812_2;
 '''
-    core = '\n'.join(function(snake,n) for n in ('getPixelIndex','isOnSnake','generateFood','drawSnake','moveSnake'))
+    core = '\n'.join(function(snake,n) for n in ('getPixelIndex','isOnSnake','generateFood','drawSnake','resetGame','moveSnake','UART_RX','app'))
     core += '\n'.join(function(music,n) for n in ('ASR_CODE','musicPixelIndex','refreshMusicBars'))
     rgb = function(final,'displaycolorfulPattern')
     tests = r'''
@@ -93,6 +102,14 @@ extern "C" int run_tests() {
   if(shown!=2||blanked!=1)return 11;
   snid=1;ASR_CODE();snid=2;ASR_CODE();refreshMusicBars();
   if(shown!=2||blanked!=1)return 12;
+  gameStarted=false; Serial.input="EW"; UART_RX(0); app(0);
+  if(!gameStarted||snakeX[0]!=4||snakeY[0]!=3)return 13;
+  Serial.input="DE"; UART_RX(0); app(0);
+  if(snakeX[0]!=5||snakeY[0]!=3)return 14;
+  gameStarted=false; Serial.input="WE"; UART_RX(0); app(0);
+  if(snakeX[0]!=5||snakeY[0]!=4)return 15;
+  gameStarted=false; Serial.input="EWA"; UART_RX(0); app(0);
+  if(snakeX[0]!=5||snakeY[0]!=4)return 16;
   return 0;
 }
 '''
@@ -103,7 +120,7 @@ extern "C" int run_tests() {
     subprocess.run([args.clang,'--target=wasm32','-std=c++11','-fno-builtin','-nostdlib','-nostdinc++',
                     '--sysroot='+args.sysroot,
                     '-Wl,--no-entry','-Wl,--export=run_tests',str(cpp),'-o',str(wasm)],check=True,env=env)
-    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:12,failedCase:n});process.exitCode=n;})'
+    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:16,failedCase:n});process.exitCode=n;})'
     subprocess.run([args.node,'-e',js,str(wasm)],check=True)
 
 

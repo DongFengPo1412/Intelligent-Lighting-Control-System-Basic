@@ -87,6 +87,6 @@ No fully reproduction-tested unified release is claimed. Any code additions/fixe
 
 [Technical notes](technical-notes.en.md) · [Project overview](../README.md)
 
-12 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
+16 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns, start and direction in one UART burst (`EW` moves up on the first step), and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
 
 The Tianwen RISC-V compiler built `功能三.hd`, `贪吃蛇.hd` and `蓝牙点灯.hd` as separate objects with the SDK task signatures. Snake uses 32-bit atomic exchanges on RV32 to avoid a byte-atomic runtime dependency.
