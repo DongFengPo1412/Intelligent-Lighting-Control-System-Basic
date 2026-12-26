@@ -53,10 +53,30 @@ void flashRed(){}
 uint32_t snid;
 bool music_playing=false;
 int shown=0,blanked=0,last_color=0;
+using SemaphoreHandle_t=int*;
+int handle, takes, gives, rgb;
+SemaphoreHandle_t lampMutex=nullptr;
+const int portMAX_DELAY=-1, pdTRUE=1;
+bool monitor=false, held=false, bad_lock=false, reject=false;
+int xSemaphoreTake(SemaphoreHandle_t m, int wait) {
+  if(m!=&handle || wait!=portMAX_DELAY || held) bad_lock=true;
+  if(reject) return 0;
+  ++takes;
+  held=true;
+  return pdTRUE;
+}
+void xSemaphoreGive(SemaphoreHandle_t m) {
+  if(m!=&handle || !held) bad_lock=true;
+  ++gives;
+  held=false;
+}
+void check_lock(){if(monitor && !held)bad_lock=true;}
 struct LEDs {
   int seen[256] = {}; bool bad=false;
-  void pixel_clear(){} void pixel_show(){++shown;} void setBrightness(int){}
+  void pixel_clear(){} void pixel_show(){check_lock();++shown;} void setBrightness(int){check_lock();}
   void pixel_set_all_color(int r,int g,int b){
+    check_lock();
+    rgb=(r<<16)|(g<<8)|b;
     last_color = r==g && g==b ? r : -1;
     if(!r&&!g&&!b)++blanked;
   }
@@ -67,7 +87,8 @@ struct LEDs {
 '''
     core = '\n'.join(function(snake,n) for n in ('getPixelIndex','isOnSnake','generateFood','drawSnake','resetGame','moveSnake','UART_RX','app'))
     core += '\n'.join(function(music,n) for n in ('ASR_CODE','musicPixelIndex','refreshMusicBars'))
-    core += function(lamp,'applyLampCommands')
+    core += function(lamp,'showLamp') + function(lamp,'applyLampCommands')
+    core += function(lamp,'ASR_CODE').replace('ASR_CODE','lampVoice')
     rgb = function(final,'displaycolorfulPattern')
     startup = r'''
 #undef vTaskDelete
@@ -76,6 +97,7 @@ using TaskHandle_t = void (*)(void*);
 const int pdPASS = 1, SECOND_FUNCTION = 2;
 int fail, attempts, stopped, errors, red, shown, leds, baud;
 TaskHandle_t first;
+SemaphoreHandle_t xSemaphoreCreateMutex(){return fail==3 ? nullptr : &handle;}
 void musicTask(void*) {}
 void app(void*) {}
 void UART_RX(void*) {}
@@ -111,6 +133,7 @@ bool check(void (*init)(), int fail_at, int count, int rate) {
   first = nullptr;
   init();
   if (stopped != 1 || leds != count || baud != rate) return false;
+  if (fail_at == 3) return attempts == 0 && errors == 1 && !first && !lampMutex;
   if (rate == 0)
     return attempts == 1 && !errors && shown == fail_at && red == fail_at &&
            first == (fail_at ? nullptr : musicTask);
@@ -170,6 +193,13 @@ extern "C" int run_tests() {
   if(snakeX[0]!=5||snakeY[0]!=4)return 16;
   if(!startup::check(startup::bars,0,256,0))return 17;
   if(!startup::check(startup::bars,1,256,0))return 18;
+  if(!startup::check(startup::lamp,3,64,9600))return 31;
+  monitor=true;
+  shown=0;
+  snid=1;
+  lampVoice();
+  applyLampCommands("on",2);
+  if(shown || bad_lock || takes)return 32;
   for(int fail=0;fail<=2;fail++) {
     if(!startup::check(startup::game,fail,256,115200))return 19+fail;
     if(!startup::check(startup::lamp,fail,64,9600))return 22+fail;
@@ -193,6 +223,17 @@ extern "C" int run_tests() {
   if(shown!=6 || last_color!=255 || blanked!=3)return 29;
   applyLampCommands("ononoffoff",10);
   if(shown!=10 || last_color!=0 || blanked!=5)return 30;
+  if(bad_lock || held || takes!=10 || gives!=10)return 33;
+  const int colors[]={0xff0000,0x0000ff,0x00ff00,0};
+  for(snid=1;snid<=4;++snid){
+    lampVoice();
+    if(rgb!=colors[snid-1] || shown!=10+snid || bad_lock || held)return 34;
+  }
+  reject=true;
+  snid=2;
+  lampVoice();
+  applyLampCommands("on",2);
+  if(shown!=14 || takes!=14 || gives!=14 || bad_lock || held)return 35;
   return 0;
 }
 '''
@@ -203,7 +244,7 @@ extern "C" int run_tests() {
     subprocess.run([args.clang,'--target=wasm32','-std=c++11','-fno-builtin','-nostdlib','-nostdinc++',
                     '--sysroot='+args.sysroot,
                     '-Wl,--no-entry','-Wl,--export=run_tests',str(cpp),'-o',str(wasm)],check=True,env=env)
-    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:30,failedCase:n});process.exitCode=n;})'
+    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:35,failedCase:n});process.exitCode=n;})'
     subprocess.run([args.node,'-e',js,str(wasm)],check=True)
 
 

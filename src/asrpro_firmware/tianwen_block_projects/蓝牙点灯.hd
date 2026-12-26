@@ -3,6 +3,7 @@ extern "C"{ void * __dso_handle = 0 ;}
 #include "setup.h"
 #include "myLib/asr_ws2812.h"
 #include "HardwareSerial.h"
+#include "semphr.h"
 
 uint32_t snid;
 String Rec;
@@ -16,6 +17,17 @@ void ASR_CODE();
 
 // WS2812 控制对象（Pin 2）
 WS2812 ASR_WS2812_2(2);
+static SemaphoreHandle_t lampMutex = NULL;
+
+// 语音和串口均在任务上下文运行。按帧互斥，不把驱动的延时放入关中断区。
+static void showLamp(uint8_t r, uint8_t g, uint8_t b) {
+  SemaphoreHandle_t mutex = __atomic_load_n(&lampMutex, __ATOMIC_ACQUIRE);
+  if (!mutex || xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE) return;
+  ASR_WS2812_2.setBrightness(50);
+  ASR_WS2812_2.pixel_set_all_color(r, g, b);
+  ASR_WS2812_2.pixel_show();
+  xSemaphoreGive(mutex);
+}
 
 // ========== 串口控制线程 ==========
 // 同一次 readString() 可能收到相邻的 on/off。先校验整串，避免误执行无效前缀。
@@ -28,10 +40,8 @@ void applyLampCommands(const char* data, unsigned int length) {
   }
   for (unsigned int i = 0; i < length;) {
     bool on = data[i + 1] == 'n';
-    if (on) ASR_WS2812_2.setBrightness(50);
-    int value = on ? 255 : 0;
-    ASR_WS2812_2.pixel_set_all_color(value, value, value);
-    ASR_WS2812_2.pixel_show();
+    uint8_t value = on ? 255 : 0;
+    showLamp(value, value, value);
     i += on ? 2 : 3;
   }
 }
@@ -51,23 +61,16 @@ void UART_RX(void *) {
 void ASR_CODE() {
   switch (snid) {
     case 1: // 红灯
-      ASR_WS2812_2.setBrightness(50);
-      ASR_WS2812_2.pixel_set_all_color(255, 0, 0);
-      ASR_WS2812_2.pixel_show();
+      showLamp(255, 0, 0);
       break;
     case 2: // 蓝灯
-      ASR_WS2812_2.setBrightness(50);
-      ASR_WS2812_2.pixel_set_all_color(0, 0, 255);
-      ASR_WS2812_2.pixel_show();
+      showLamp(0, 0, 255);
       break;
     case 3: // 绿灯
-      ASR_WS2812_2.setBrightness(50);
-      ASR_WS2812_2.pixel_set_all_color(0, 255, 0);
-      ASR_WS2812_2.pixel_show();
+      showLamp(0, 255, 0);
       break;
     case 4: // 关灯
-      ASR_WS2812_2.pixel_set_all_color(0, 0, 0);
-      ASR_WS2812_2.pixel_show();
+      showLamp(0, 0, 0);
       break;
   }
 }
@@ -88,6 +91,14 @@ void hardware_init() {
   setPinFun(13, SECOND_FUNCTION);  // TX
   setPinFun(14, SECOND_FUNCTION);  // RX
   Serial.begin(9600);
+
+  SemaphoreHandle_t mutex = xSemaphoreCreateMutex();
+  if (!mutex) {
+    Serial.println("Lamp mutex startup failed");
+    vTaskDelete(NULL);
+    return;
+  }
+  __atomic_store_n(&lampMutex, mutex, __ATOMIC_RELEASE);
 
   // 先创建保留的空闲循环，串口任务最后启动；失败时撤销已创建的循环。
   TaskHandle_t appTask = NULL;

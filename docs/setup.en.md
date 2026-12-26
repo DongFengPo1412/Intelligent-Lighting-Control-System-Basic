@@ -69,6 +69,8 @@ The SDK manual describes a default 15-second no-command timeout, subject to tool
 
 For `蓝牙点灯.hd` (64 LEDs, 9600 bps), send lowercase `on` or `off` without a line ending. Once `readString()` times out, the receiver validates the entire string and applies complete commands in order. For example, `onoff` turns the LEDs on and then off. A stray byte or incomplete command invalidates the whole string. Snake uses its own single-character protocol.
 
+If UART reports `Lamp mutex startup failed`, neither input can update the LEDs. Check the FreeRTOS heap available at startup.
+
 <a id="troubleshooting"></a>
 
 ## Reproduction checks and troubleshooting
@@ -87,8 +89,10 @@ No fully reproduction-tested unified release is claimed. Any code additions/fixe
 
 [Technical notes](technical-notes.en.md) · [Project overview](../README.md)
 
+In the separate 64-LED demo, the UART and voice tasks use the same FreeRTOS mutex from brightness selection through frame transmission. Each command updates one complete frame.
+
 If task creation fails, Snake and the Bluetooth lighting demo remove any app task already started and print `Task startup failed` over UART. In the music demo, a steady red first pixel indicates that the display task failed to start.
 
-30 offline cases exercise the extracted `.hd` functions in Clang/WebAssembly. They cover all 256 Snake and music-bar coordinates, RGB bounds, full-board growth, rapid turns, `EW` on the first step, frame-boundary start/stop, separate and concatenated lamp commands, malformed bursts, and task startup failures in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
+35 offline cases exercise the extracted `.hd` functions in Clang/WebAssembly. They cover all 256 Snake and music-bar coordinates, RGB bounds, full-board growth, rapid turns, `EW` on the first step, frame-boundary start/stop, separate and concatenated lamp commands, malformed bursts, frame locking and lock failures with a mock mutex, and task startup failures in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
 
 The Tianwen RISC-V compiler built `功能三.hd`, `贪吃蛇.hd` and `蓝牙点灯.hd` as separate objects with the SDK task signatures. Snake uses 32-bit atomic exchanges on RV32 to avoid a byte-atomic runtime dependency.
