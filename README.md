@@ -87,6 +87,6 @@ The 2026-10 revision uses `uint16_t` frame delays in the main C++ and expression
 
 If task creation fails, Snake and the Bluetooth lighting demo remove any app task already started and print `Task startup failed` over UART. In the music demo, a steady red first pixel indicates that the display task failed to start.
 
-24 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns, start and direction in one UART burst (`EW` moves up on the first step), play/stop requests between frames, and task startup and failure handling in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
+30 offline cases exercise the extracted `.hd` functions in Clang/WebAssembly. They cover all 256 Snake and music-bar coordinates, RGB bounds, full-board growth, rapid turns, `EW` on the first step, frame-boundary start/stop, separate and concatenated lamp commands, malformed bursts, and task startup failures in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
 
 The Tianwen RISC-V compiler built `功能三.hd`, `贪吃蛇.hd` and `蓝牙点灯.hd` as separate objects with the SDK task signatures. Snake uses 32-bit atomic exchanges on RV32 to avoid a byte-atomic runtime dependency.

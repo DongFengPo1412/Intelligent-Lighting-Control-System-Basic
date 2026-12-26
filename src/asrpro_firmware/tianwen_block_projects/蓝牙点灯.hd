@@ -18,19 +18,29 @@ void ASR_CODE();
 WS2812 ASR_WS2812_2(2);
 
 // ========== 串口控制线程 ==========
+// 同一次 readString() 可能收到相邻的 on/off。先校验整串，避免误执行无效前缀。
+void applyLampCommands(const char* data, unsigned int length) {
+  for (unsigned int i = 0; i < length;) {
+    if (data[i++] != 'o' || i == length) return;
+    char next = data[i++];
+    if (next == 'n') continue;
+    if (next != 'f' || i == length || data[i++] != 'f') return;
+  }
+  for (unsigned int i = 0; i < length;) {
+    bool on = data[i + 1] == 'n';
+    if (on) ASR_WS2812_2.setBrightness(50);
+    int value = on ? 255 : 0;
+    ASR_WS2812_2.pixel_set_all_color(value, value, value);
+    ASR_WS2812_2.pixel_show();
+    i += on ? 2 : 3;
+  }
+}
+
 void UART_RX(void *) {
   while (1) {
     if (Serial.available() > 0) {
       Rec = Serial.readString();
-      if (Rec == "on") {
-        ASR_WS2812_2.setBrightness(50);
-        ASR_WS2812_2.pixel_set_all_color(255, 255, 255);  // 白灯全亮
-        ASR_WS2812_2.pixel_show();
-      }
-      else if (Rec == "off") {
-        ASR_WS2812_2.pixel_set_all_color(0, 0, 0);  // 全灭
-        ASR_WS2812_2.pixel_show();
-      }
+      applyLampCommands(Rec.c_str(), Rec.length());
     }
     delay(2);
   }

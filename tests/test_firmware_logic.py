@@ -52,11 +52,14 @@ void showScore(){}
 void flashRed(){}
 uint32_t snid;
 bool music_playing=false;
-int shown=0,blanked=0;
+int shown=0,blanked=0,last_color=0;
 struct LEDs {
   int seen[256] = {}; bool bad=false;
   void pixel_clear(){} void pixel_show(){++shown;} void setBrightness(int){}
-  void pixel_set_all_color(int r,int g,int b){if(!r&&!g&&!b)++blanked;}
+  void pixel_set_all_color(int r,int g,int b){
+    last_color = r==g && g==b ? r : -1;
+    if(!r&&!g&&!b)++blanked;
+  }
   void pixel_set_color(int i,int r,int g,int b) {
     if(i<0 || i>=256){bad=true;return;} ++seen[i];
   }
@@ -64,6 +67,7 @@ struct LEDs {
 '''
     core = '\n'.join(function(snake,n) for n in ('getPixelIndex','isOnSnake','generateFood','drawSnake','resetGame','moveSnake','UART_RX','app'))
     core += '\n'.join(function(music,n) for n in ('ASR_CODE','musicPixelIndex','refreshMusicBars'))
+    core += function(lamp,'applyLampCommands')
     rgb = function(final,'displaycolorfulPattern')
     startup = r'''
 #undef vTaskDelete
@@ -170,6 +174,25 @@ extern "C" int run_tests() {
     if(!startup::check(startup::game,fail,256,115200))return 19+fail;
     if(!startup::check(startup::lamp,fail,64,9600))return 22+fail;
   }
+  shown=blanked=0;
+  applyLampCommands("on",2);
+  if(shown!=1 || last_color!=255 || blanked)return 25;
+  applyLampCommands("off",3);
+  if(shown!=2 || last_color!=0 || blanked!=1)return 26;
+  applyLampCommands("onoff",5);
+  if(shown!=4 || last_color!=0 || blanked!=2)return 27;
+  applyLampCommands("offon",5);
+  if(shown!=6 || last_color!=255 || blanked!=3)return 28;
+  // Invalid bursts must not apply an otherwise valid prefix.
+  applyLampCommands("",0);
+  applyLampCommands("o",1);
+  applyLampCommands("onof",4);
+  applyLampCommands("offon\r\n",7);
+  applyLampCommands("ON",2);
+  applyLampCommands("on\0off",6);
+  if(shown!=6 || last_color!=255 || blanked!=3)return 29;
+  applyLampCommands("ononoffoff",10);
+  if(shown!=10 || last_color!=0 || blanked!=5)return 30;
   return 0;
 }
 '''
@@ -180,7 +203,7 @@ extern "C" int run_tests() {
     subprocess.run([args.clang,'--target=wasm32','-std=c++11','-fno-builtin','-nostdlib','-nostdinc++',
                     '--sysroot='+args.sysroot,
                     '-Wl,--no-entry','-Wl,--export=run_tests',str(cpp),'-o',str(wasm)],check=True,env=env)
-    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:24,failedCase:n});process.exitCode=n;})'
+    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:30,failedCase:n});process.exitCode=n;})'
     subprocess.run([args.node,'-e',js,str(wasm)],check=True)
 
 

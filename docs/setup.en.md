@@ -67,7 +67,7 @@ The SDK manual describes a default 15-second no-command timeout, subject to tool
 
 ### Phone lighting test
 
-`蓝牙点灯.hd` uses 9600 bps, 64 LEDs, and exact `readString()` comparisons to `on`/`off`. These are multi-byte strings, unlike the game's character protocol. Line endings/timeouts affect matching; do not reuse game settings blindly.
+For `蓝牙点灯.hd` (64 LEDs, 9600 bps), send lowercase `on` or `off` without a line ending. Once `readString()` times out, the receiver validates the entire string and applies complete commands in order. For example, `onoff` turns the LEDs on and then off. A stray byte or incomplete command invalidates the whole string. Snake uses its own single-character protocol.
 
 <a id="troubleshooting"></a>
 
@@ -89,6 +89,6 @@ No fully reproduction-tested unified release is claimed. Any code additions/fixe
 
 If task creation fails, Snake and the Bluetooth lighting demo remove any app task already started and print `Task startup failed` over UART. In the music demo, a steady red first pixel indicates that the display task failed to start.
 
-24 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns, start and direction in one UART burst (`EW` moves up on the first step), play/stop requests between frames, and task startup and failure handling in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
+30 offline cases exercise the extracted `.hd` functions in Clang/WebAssembly. They cover all 256 Snake and music-bar coordinates, RGB bounds, full-board growth, rapid turns, `EW` on the first step, frame-boundary start/stop, separate and concatenated lamp commands, malformed bursts, and task startup failures in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
 
 The Tianwen RISC-V compiler built `功能三.hd`, `贪吃蛇.hd` and `蓝牙点灯.hd` as separate objects with the SDK task signatures. Snake uses 32-bit atomic exchanges on RV32 to avoid a byte-atomic runtime dependency.
