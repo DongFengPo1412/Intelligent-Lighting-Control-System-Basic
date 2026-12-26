@@ -197,8 +197,13 @@ void hardware_init() {
   setPinFun(14, SECOND_FUNCTION);  // RX
   Serial.begin(115200);
 
-  xTaskCreate(UART_RX, "UART_RX", 256, NULL, 4, NULL);
-  xTaskCreate(app, "app", 256, NULL, 4, NULL);
+  // 应用先等待输入，接收任务最后启动，避免只接收而无法处理。
+  TaskHandle_t appTask = NULL;
+  if (xTaskCreate(app, "app", 256, NULL, 4, &appTask) != pdPASS ||
+      xTaskCreate(UART_RX, "UART_RX", 256, NULL, 4, NULL) != pdPASS) {
+    if (appTask != NULL) vTaskDelete(appTask);
+    Serial.println("Task startup failed");
+  }
 
   vTaskDelete(NULL);
 }

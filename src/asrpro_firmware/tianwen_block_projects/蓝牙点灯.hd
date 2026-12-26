@@ -79,9 +79,13 @@ void hardware_init() {
   setPinFun(14, SECOND_FUNCTION);  // RX
   Serial.begin(9600);
 
-  // 创建线程任务
-  xTaskCreate(UART_RX, "UART_RX", 128, NULL, 4, NULL);
-  xTaskCreate(app, "app", 128, NULL, 4, NULL);
+  // 先创建保留的空闲循环，串口任务最后启动；失败时撤销已创建的循环。
+  TaskHandle_t appTask = NULL;
+  if (xTaskCreate(app, "app", 128, NULL, 4, &appTask) != pdPASS ||
+      xTaskCreate(UART_RX, "UART_RX", 128, NULL, 4, NULL) != pdPASS) {
+    if (appTask != NULL) vTaskDelete(appTask);
+    Serial.println("Task startup failed");
+  }
 
   vTaskDelete(NULL);
 }

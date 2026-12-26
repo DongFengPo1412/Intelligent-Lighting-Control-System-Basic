@@ -64,7 +64,12 @@ void hardware_init(){
   vol_set(1);
   ASR_WS2812_2.pixel_init(256);  // 初始化256颗灯
   ASR_WS2812_2.setBrightness(50);
-  xTaskCreate(musicTask, "musicTask", 256, NULL, 4, NULL);
+  if (xTaskCreate(musicTask, "musicTask", 256, NULL, 4, NULL) != pdPASS) {
+    // 本程序不用串口，首颗灯常亮红色表示刷新任务未能启动。
+    ASR_WS2812_2.pixel_set_all_color(0, 0, 0);
+    ASR_WS2812_2.pixel_set_color(0, 255, 0, 0);
+    ASR_WS2812_2.pixel_show();
+  }
   vTaskDelete(NULL);
 }
 

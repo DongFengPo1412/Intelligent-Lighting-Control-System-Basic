@@ -129,7 +129,9 @@ Both tasks retain priority 4 and stack-depth arguments of 256, with units define
 | Performance | Course demonstration and subjective feedback, without reproducible controlled test records. | Do not claim 98% recognition, fixed latency, 10 m range, measured refresh, or current figures. |
 | Power/brightness | USB power is participant-confirmed; programs contain values such as 5, 50, or graphical configuration 255. | These are not one adjustable-brightness feature and do not establish current, voltage drop, or supply headroom. |
 
-16 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns, start and direction in one UART burst (`EW` moves up on the first step), and play/stop requests between frames. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
+If task creation fails, Snake and the Bluetooth lighting demo remove any app task already started and print `Task startup failed` over UART. In the music demo, a steady red first pixel indicates that the display task failed to start.
+
+24 offline cases run extracted `.hd` functions with Clang/WebAssembly. They cover all 256 coordinates for Snake and the music bars, RGB bounds, full-board growth, rapid turns, start and direction in one UART burst (`EW` moves up on the first step), play/stop requests between frames, and task startup and failure handling in all three programs. The tests also compile the frame-delay declarations. Use a toolchain with GCC/Clang `__atomic` builtins.
 
 The Tianwen RISC-V compiler built `功能三.hd`, `贪吃蛇.hd` and `蓝牙点灯.hd` as separate objects with the SDK task signatures. Snake uses 32-bit atomic exchanges on RV32 to avoid a byte-atomic runtime dependency.
 

@@ -24,12 +24,14 @@ def run(args, out):
     root = Path(__file__).parents[1] / 'src/asrpro_firmware/tianwen_block_projects'
     snake = (root/'贪吃蛇.hd').read_text(encoding='utf-8')
     music = (root/'功能三.hd').read_text(encoding='utf-8')
+    lamp = (root/'蓝牙点灯.hd').read_text(encoding='utf-8')
     final = (root/'最终版本.hd').read_text(encoding='utf-8')
     # Use the source's delay declarations, not a parallel timing implementation.
     delays = '\n'.join('{' + x + '}' for x in re.findall(r'uint16_t frameDelay\[\].*?;', final))
     assert delays.count('frameDelay') == 3
     pre = r'''
 #include <stdint.h>
+#include <stddef.h>
 extern "C" void *memset(void *p,int v, unsigned long n) {
   unsigned char *q=(unsigned char*)p; for(unsigned long i=0;i<n;i++)q[i]=(unsigned char)v;return p;
 }
@@ -63,6 +65,58 @@ struct LEDs {
     core = '\n'.join(function(snake,n) for n in ('getPixelIndex','isOnSnake','generateFood','drawSnake','resetGame','moveSnake','UART_RX','app'))
     core += '\n'.join(function(music,n) for n in ('ASR_CODE','musicPixelIndex','refreshMusicBars'))
     rgb = function(final,'displaycolorfulPattern')
+    startup = r'''
+#undef vTaskDelete
+namespace startup {
+using TaskHandle_t = void (*)(void*);
+const int pdPASS = 1, SECOND_FUNCTION = 2;
+int fail, attempts, stopped, errors, red, shown, leds, baud;
+TaskHandle_t first;
+void musicTask(void*) {}
+void app(void*) {}
+void UART_RX(void*) {}
+void vol_set(int) {}
+void setPinFun(int, int) {}
+void vTaskDelete(TaskHandle_t task) {
+  if (!task) ++stopped;
+  else if (task == first) first = nullptr;
+  else ++errors;
+}
+int xTaskCreate(TaskHandle_t task, const char*, int, void*, int, TaskHandle_t* handle) {
+  if (++attempts == fail) return -1;
+  if (attempts == 1) first = task;
+  if (handle) *handle = task;
+  return pdPASS;
+}
+struct {
+  void begin(int n) { baud = n; }
+  void println(const char*) { ++errors; }
+} Serial;
+struct {
+  void pixel_init(int count) { leds = count; }
+  void setBrightness(int) {}
+  void pixel_set_all_color(int, int, int) { red = 0; }
+  void pixel_set_color(int i, int r, int g, int b) {
+    if (i == 0 && r && !g && !b) ++red;
+  }
+  void pixel_show() { ++shown; }
+} ASR_WS2812_2;
+bool check(void (*init)(), int fail_at, int count, int rate) {
+  fail = fail_at;
+  attempts = stopped = errors = shown = red = leds = baud = 0;
+  first = nullptr;
+  init();
+  if (stopped != 1 || leds != count || baud != rate) return false;
+  if (rate == 0)
+    return attempts == 1 && !errors && shown == fail_at && red == fail_at &&
+           first == (fail_at ? nullptr : musicTask);
+  return attempts == (fail_at == 1 ? 1 : 2) && errors == (fail_at ? 1 : 0) &&
+         first == (fail_at ? nullptr : app);
+}
+'''
+    for program, source in [('bars', music), ('game', snake), ('lamp', lamp)]:
+        startup += function(source, 'hardware_init').replace('hardware_init', program) + '\n'
+    startup += '}\n'
     tests = r'''
 extern "C" int run_tests() {
   // All pixel indices are in range and distinct.
@@ -110,17 +164,23 @@ extern "C" int run_tests() {
   if(snakeX[0]!=5||snakeY[0]!=4)return 15;
   gameStarted=false; Serial.input="EWA"; UART_RX(0); app(0);
   if(snakeX[0]!=5||snakeY[0]!=4)return 16;
+  if(!startup::check(startup::bars,0,256,0))return 17;
+  if(!startup::check(startup::bars,1,256,0))return 18;
+  for(int fail=0;fail<=2;fail++) {
+    if(!startup::check(startup::game,fail,256,115200))return 19+fail;
+    if(!startup::check(startup::lamp,fail,64,9600))return 22+fail;
+  }
   return 0;
 }
 '''
     out.mkdir(parents=True, exist_ok=True)
     cpp=out/'logic.cpp';wasm=out/'logic.wasm'
-    cpp.write_text(pre+core+rgb+'\nvoid check_delays(){'+delays+'}\n'+tests,encoding='utf-8')
+    cpp.write_text(pre+core+rgb+'\nvoid check_delays(){'+delays+'}\n'+startup+tests,encoding='utf-8')
     env=os.environ.copy();env['TMP']=env['TEMP']=str(out.resolve())
     subprocess.run([args.clang,'--target=wasm32','-std=c++11','-fno-builtin','-nostdlib','-nostdinc++',
                     '--sysroot='+args.sysroot,
                     '-Wl,--no-entry','-Wl,--export=run_tests',str(cpp),'-o',str(wasm)],check=True,env=env)
-    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:16,failedCase:n});process.exitCode=n;})'
+    js='WebAssembly.instantiate(require("fs").readFileSync(process.argv[1])).then(x=>{let n=x.instance.exports.run_tests();console.log({cases:24,failedCase:n});process.exitCode=n;})'
     subprocess.run([args.node,'-e',js,str(wasm)],check=True)
 
 
